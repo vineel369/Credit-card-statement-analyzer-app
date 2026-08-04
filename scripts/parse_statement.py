@@ -32,6 +32,11 @@ def sanitize_pii(text: str) -> str:
     clean = re.sub(r'PLACE OF SUPPLY\s*:[^\n]+', 'PLACE OF SUPPLY : [REDACTED]', clean, flags=re.IGNORECASE)
     clean = re.sub(r'STMT No\.\s*:[^\n]+', 'STMT No. : [REDACTED]', clean, flags=re.IGNORECASE)
 
+    # 7. Redact Cardholder / Customer Names
+    clean = re.sub(r'(?:Cardholder|Cardholder Name|Customer Name|Member Name|Account Holder)\s*:[^\n]+', 'Cardholder: [NAME REDACTED]', clean, flags=re.IGNORECASE)
+    clean = re.sub(r'GSTIN of SBI Card\s*:\s*[A-Z0-9]+\s*\n\s*([A-Z\s]+)', 'GSTIN of SBI Card : [GSTIN REDACTED]\n[NAME REDACTED]', clean, flags=re.IGNORECASE)
+    clean = re.sub(r'\b(?:SINDIRI VINEEL KUMAR|S\. VINEEL KUMAR|VINEEL KUMAR|VANCE STEPHENS|VINEEL)\b', '[NAME REDACTED]', clean, flags=re.IGNORECASE)
+
     return clean
 
 def extract_pdf(pdf_path: str):

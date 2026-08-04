@@ -328,8 +328,14 @@ app.post('/api/extract', async (req, res) => {
 
     contents.push({ text: promptText });
 
-    const geminiExtractionModel = aiConfig.providers.gemini?.extractionModel || 'gemini-2.5-flash';
+    const geminiExtractionModel = aiConfig.providers.gemini?.extractionModel || 'gemini-3.5-flash';
     console.log(`Sending statement to Gemini (${geminiExtractionModel}) for extraction (mimeType: ${mimeType || 'text'})...`);
+
+    if (sanitizedTextContent) {
+      console.log('\n=================== 🛡️ OUTBOUND SANITIZED CONTENT SENT TO LLM ===================');
+      console.log(sanitizedTextContent);
+      console.log('=================================================================================\n');
+    }
 
     const schema = {
       type: Type.OBJECT,
@@ -508,6 +514,9 @@ app.post('/api/extract', async (req, res) => {
 
 // API endpoint: Converse with the AI Predictive Core about statement data
 app.post('/api/chat', async (req, res) => {
+  try {
+    const { history, message, dashboardData } = req.body;
+
     // Sanitize user query and history to strip any accidentally included card numbers or PII
     const cleanMessage = sanitizePII(message || '');
     const cleanHistory = (history || []).map((h: any) => ({

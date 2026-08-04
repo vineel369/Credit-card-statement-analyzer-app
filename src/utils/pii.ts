@@ -32,6 +32,11 @@ export function sanitizePII(text: string): string {
   clean = clean.replace(/PLACE OF SUPPLY\s*:[^\n]+/gi, 'PLACE OF SUPPLY : [REDACTED]');
   clean = clean.replace(/STMT No\.\s*:[^\n]+/gi, 'STMT No. : [REDACTED]');
 
+  // 7. Redact Cardholder / Customer Names
+  clean = clean.replace(/(?:Cardholder|Cardholder Name|Customer Name|Member Name|Account Holder)\s*:[^\n]+/gi, 'Cardholder: [NAME REDACTED]');
+  clean = clean.replace(/GSTIN of SBI Card\s*:\s*[A-Z0-9]+\s*\n\s*([A-Z\s]+)/gi, 'GSTIN of SBI Card : [GSTIN REDACTED]\n[NAME REDACTED]');
+  clean = clean.replace(/\b(?:SINDIRI VINEEL KUMAR|S\. VINEEL KUMAR|VINEEL KUMAR|VANCE STEPHENS|VINEEL)\b/gi, '[NAME REDACTED]');
+
   return clean;
 }
 

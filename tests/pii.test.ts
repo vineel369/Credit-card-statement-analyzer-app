@@ -52,6 +52,13 @@ describe('CardPulse AI — PII Guardrails & Date Extraction Evaluation', () => {
       expect(sanitized).toContain('PLACE OF SUPPLY : [REDACTED]');
       expect(sanitized).toContain('STMT No. : [REDACTED]');
     });
+
+    it('Redacts cardholder names from statement headers', () => {
+      const input = "Cardholder Name: SINDIRI VINEEL KUMAR\nGSTIN of SBI Card : 06AAECS5981K1ZV";
+      const sanitized = sanitizePII(input);
+      expect(sanitized).not.toContain('SINDIRI VINEEL KUMAR');
+      expect(sanitized).toContain('[NAME REDACTED]');
+    });
   });
 
   describe('2. Statement Closing Date vs Cycle Start Evaluation', () => {
