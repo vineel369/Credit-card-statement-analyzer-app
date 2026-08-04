@@ -1,0 +1,6 @@
+{
+  "name": "CardPulse AI",
+  "description": "An intelligent, AI-powered credit card statement analyzer featuring multi-card vault management, live currency unification, spending breakdowns, anomaly detection, subscription leak identification, and an interactive AI financial assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

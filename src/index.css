@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+
+@layer utilities {
+  /* Futuristic Glowing Borders & Text */
+  .text-neon-cyan {
+    color: #0ea5e9;
+    text-shadow: 0 0 8px rgba(14, 165, 233, 0.3);
+  }
+  .dark .text-neon-cyan {
+    color: #00f0ff;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.5), 0 0 15px rgba(0, 240, 255, 0.2);
+  }
+
+  .text-neon-magenta {
+    color: #db2777;
+    text-shadow: 0 0 8px rgba(219, 39, 119, 0.3);
+  }
+  .dark .text-neon-magenta {
+    color: #ff0077;
+    text-shadow: 0 0 8px rgba(255, 0, 119, 0.5), 0 0 15px rgba(255, 0, 119, 0.2);
+  }
+
+  .text-neon-green {
+    color: #10b981;
+    text-shadow: 0 0 8px rgba(16, 185, 129, 0.3);
+  }
+  .dark .text-neon-green {
+    color: #00ff66;
+    text-shadow: 0 0 8px rgba(0, 255, 102, 0.5), 0 0 15px rgba(0, 255, 102, 0.2);
+  }
+
+  .text-neon-amber {
+    color: #d97706;
+    text-shadow: 0 0 8px rgba(217, 119, 6, 0.3);
+  }
+  .dark .text-neon-amber {
+    color: #ffe600;
+    text-shadow: 0 0 8px rgba(255, 230, 0, 0.5), 0 0 15px rgba(255, 230, 0, 0.2);
+  }
+
+  .border-neon-cyan {
+    border-color: #0ea5e9;
+    box-shadow: 0 0 10px rgba(14, 165, 233, 0.15);
+  }
+  .dark .border-neon-cyan {
+    border-color: #00f0ff;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.2), inset 0 0 10px rgba(0, 240, 255, 0.1);
+  }
+
+  .border-neon-magenta {
+    border-color: #db2777;
+    box-shadow: 0 0 10px rgba(219, 39, 119, 0.15);
+  }
+  .dark .border-neon-magenta {
+    border-color: #ff0077;
+    box-shadow: 0 0 10px rgba(255, 0, 119, 0.2), inset 0 0 10px rgba(255, 0, 119, 0.1);
+  }
+
+  .border-neon-green {
+    border-color: #10b981;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+  }
+  .dark .border-neon-green {
+    border-color: #00ff66;
+    box-shadow: 0 0 10px rgba(0, 255, 102, 0.2), inset 0 0 10px rgba(0, 255, 102, 0.1);
+  }
+
+  /* Eye-safe Pearl Futuristic Background Gradient */
+  .bg-cyber-radial-pearl {
+    background: radial-gradient(circle at 50% 50%, #f8fafc 0%, #e2e8f0 100%);
+  }
+  .bg-cyber-radial-dusk {
+    background: radial-gradient(circle at 50% 50%, #1e294b 0%, #0b0f19 100%);
+  }
+  .bg-cyber-radial-obsidian {
+    background: radial-gradient(circle at 50% 50%, #111827 0%, #030712 100%);
+  }
+
+  /* Laser and scanning visual styles */
+  .scan-laser {
+    background: linear-gradient(to bottom, transparent, rgba(14, 165, 233, 0.4), transparent);
+    animation: scan 2.5s linear infinite;
+  }
+  .dark .scan-laser {
+    background: linear-gradient(to bottom, transparent, rgba(0, 240, 255, 0.5), transparent);
+  }
+}
+
+@keyframes scan {
+  0% { top: 0%; }
+  50% { top: 100%; }
+  100% { top: 0%; }
+}
+
+/* Custom scrollbar to match futuristic obsidian terminals */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.8);
+}
+.dark ::-webkit-scrollbar-track {
+  background: rgba(3, 7, 18, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(14, 165, 233, 0.3);
+  border-radius: 3px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.3);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 165, 233, 0.6);
+}
+
+/* Glassmorphism panel styling */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.02);
+}
+.dark .glass-panel {
+  background: rgba(10, 15, 30, 0.7);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+}
+
+.glass-panel-glow-cyan {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(14, 165, 233, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(14, 165, 233, 0.08);
+}
+.dark .glass-panel-glow-cyan {
+  background: rgba(10, 15, 30, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 240, 255, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(0, 240, 255, 0.05);
+}
+
+.glass-panel-glow-magenta {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(219, 39, 119, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(219, 39, 119, 0.08);
+}
+.dark .glass-panel-glow-magenta {
+  background: rgba(10, 15, 30, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 0, 119, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(255, 0, 119, 0.05);
+}
+
+/* Cybernetic grid decoration overlay */
+.cyber-grid {
+  background-size: 40px 40px;
+  background-image: linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+.dark .cyber-grid {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+}

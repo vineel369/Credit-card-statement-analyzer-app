@@ -1,0 +1,26 @@
+{
+  "providers": {
+    "gemini": {
+      "name": "Google Gemini AI Studio",
+      "extractionModel": "gemini-2.5-flash",
+      "chatModel": "gemini-2.5-flash",
+      "freeTier": true,
+      "limits": "15 RPM / 1,500 RPD (Google AI Studio Free Tier)"
+    },
+    "groq": {
+      "name": "Groq Cloud LPU Gateway",
+      "extractionModel": "llama-3.2-11b-vision-preview",
+      "chatModel": "llama-3.3-70b-versatile",
+      "freeTier": true,
+      "limits": "30 RPM / 14,400 RPD (Groq Free Tier)"
+    },
+    "ollama": {
+      "name": "Ollama Local Engine",
+      "defaultBaseUrl": "http://localhost:11434",
+      "extractionModel": "llama3.2-vision",
+      "chatModel": "llama3.2",
+      "freeTier": true,
+      "limits": "Unlimited (Local Hardware Execution)"
+    }
+  }
+}
