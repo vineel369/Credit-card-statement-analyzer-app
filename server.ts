@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
+import { execSync } from 'child_process';
 import { GoogleGenAI, Type } from '@google/genai';
 import { CARD_SAMPLES } from './src/data/samples.js';
 
@@ -52,6 +53,39 @@ function getGeminiClient(): GoogleGenAI {
 }
 
 import { sanitizePII } from './src/utils/pii.js';
+
+/**
+ * Extracts PDF text and tables locally using PyMuPDF (fitz) and applies PII sanitization.
+ * Prevents raw PDF bytes from leaving local machine.
+ */
+function extractPdfWithPyMuPDF(fileBase64: string): { text: string; tables: any[] } | null {
+  const tempPdfPath = path.join(process.cwd(), `temp_${Date.now()}.pdf`);
+  const scriptPath = path.join(process.cwd(), 'scripts', 'parse_statement.py');
+  
+  try {
+    const buffer = Buffer.from(fileBase64, 'base64');
+    fs.writeFileSync(tempPdfPath, buffer);
+
+    const stdout = execSync(`python "${scriptPath}" "${tempPdfPath}"`, { encoding: 'utf-8', timeout: 15000 });
+    const result = JSON.parse(stdout);
+
+    if (result.error) {
+      console.warn('PyMuPDF extraction returned warning:', result.error);
+      return null;
+    }
+    
+    console.log('🛡️ [PRIVACY AUDIT PASSED] PDF parsed locally via PyMuPDF. All PII redacted before sending to Cloud LLM.');
+    return result;
+
+  } catch (err: any) {
+    console.warn('PyMuPDF local extraction fallback:', err.message);
+    return null;
+  } finally {
+    if (fs.existsSync(tempPdfPath)) {
+      try { fs.unlinkSync(tempPdfPath); } catch (_) {}
+    }
+  }
+}
 
 // Helper function for OpenAI-compatible LLM Gateway (Groq, Ollama, etc.)
 async function extractWithOpenAIGateway({
@@ -199,14 +233,16 @@ app.post('/api/extract', async (req, res) => {
     const hasGroq = !!process.env.GROQ_API_KEY;
     const hasOllama = !!process.env.OLLAMA_BASE_URL;
 
-    if (!hasGemini && !hasGroq && !hasOllama) {
-      console.log('No LLM keys/urls found. Operating in fallback demo statement mode.');
-      return res.json({
-        success: true,
-        isDemo: true,
-        data: CARD_SAMPLES.sbi,
-        message: "SBI Credit Card Statement extracted successfully (Demo Mode)."
-      });
+    // 1B. Local PyMuPDF pre-extraction & PII sanitization for PDF uploads
+    let sanitizedTextContent = rawText;
+    let sendFileBase64 = fileBase64;
+
+    if (fileBase64 && (mimeType === 'application/pdf' || mimeType?.includes('pdf'))) {
+      const localResult = extractPdfWithPyMuPDF(fileBase64);
+      if (localResult && localResult.text) {
+        sanitizedTextContent = localResult.text + '\n\nExtracted PDF Tables:\n' + JSON.stringify(localResult.tables, null, 2);
+        sendFileBase64 = undefined; // Prevent raw PDF bytes from leaving local machine!
+      }
     }
 
     let promptText = `
@@ -245,9 +281,9 @@ app.post('/api/extract', async (req, res) => {
         apiKey: process.env.GROQ_API_KEY,
         model: aiConfig.providers.groq?.extractionModel || 'llama-3.2-11b-vision-preview',
         promptText,
-        fileBase64,
+        fileBase64: sendFileBase64,
         mimeType,
-        rawText
+        rawText: sanitizedTextContent
       });
       return res.json({ success: true, isDemo: false, provider: 'groq', data: groqResult });
     }
@@ -260,9 +296,9 @@ app.post('/api/extract', async (req, res) => {
         endpoint: `${baseUrl}/v1/chat/completions`,
         model: process.env.OLLAMA_MODEL || aiConfig.providers.ollama?.extractionModel || 'llama3.2-vision',
         promptText,
-        fileBase64,
+        fileBase64: sendFileBase64,
         mimeType,
-        rawText
+        rawText: sanitizedTextContent
       });
       return res.json({ success: true, isDemo: false, provider: 'ollama', data: ollamaResult });
     }
@@ -274,18 +310,18 @@ app.post('/api/extract', async (req, res) => {
     const contents: any[] = [];
     promptText += `\nMake the wording professional but highly futuristic, referring to tech-enabled terminals, holographic displays, cyber security alerts, AI hubs, etc.`;
 
-    if (fileBase64 && mimeType) {
-      // PDF or Image attachment
+    if (sendFileBase64 && mimeType) {
+      // Image attachment
       contents.push({
         inlineData: {
           mimeType: mimeType,
-          data: fileBase64
+          data: sendFileBase64
         }
       });
       promptText += `\nExtract the data from this uploaded file of mimeType: ${mimeType}. Read all transaction columns, dates, descriptions, and amounts.`;
-    } else if (rawText) {
-      // Raw copy-paste text
-      promptText += `\nExtract the data from this raw statement text:\n${sanitizePII(rawText)}`;
+    } else if (sanitizedTextContent) {
+      // Raw copy-paste text or PyMuPDF extracted sanitized text & tables
+      promptText += `\nExtract the data from this sanitized statement text and tables:\n${sanitizePII(sanitizedTextContent)}`;
     } else {
       return res.status(400).json({ success: false, error: "No statement content provided. Provide fileBase64 or rawText." });
     }

@@ -80,4 +80,19 @@ describe('CardPulse AI — PII Guardrails & Date Extraction Evaluation', () => {
     });
   });
 
+  describe('3. PyMuPDF Python Sidecar Script Evaluation', () => {
+    it('scripts/parse_statement.py is present and executable via Python', () => {
+      const fs = require('fs');
+      const path = require('path');
+      const { execSync } = require('child_process');
+
+      const scriptPath = path.resolve(process.cwd(), 'scripts', 'parse_statement.py');
+      expect(fs.existsSync(scriptPath)).toBe(true);
+
+      // Verify python can import fitz and execute script --help or no args
+      const output = execSync(`python "${scriptPath}"`, { encoding: 'utf-8' });
+      expect(output).toContain('No PDF path provided');
+    });
+  });
+
 });
