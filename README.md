@@ -7,6 +7,11 @@ CardPulse AI is a full-stack financial telemetry dashboard designed to extract, 
 
 ## ✨ Key Features
 
+- **🛡️ Local PyMuPDF PDF Extraction & PII Guardrails**: Uses Python's PyMuPDF (`fitz`) to extract text and tabular transaction structures locally on your machine in <100ms. Zero raw PDF bytes or document images are transmitted to cloud APIs.
+- **🔒 100% PII Redaction Pipeline**: Automatically scrubs credit card numbers (`XXXX-XXXX-XXXX-XX29`), GSTIN, PAN, emails, phone numbers, addresses, and full cardholder names (`[NAME REDACTED]`) before cloud LLM transmission.
+- **👁️ Interactive Browser Privacy Audit Inspector**: Click on the `🛡️ PII Guardrails Active 👁️` header badge to open a live inspector modal showing the exact scrubbed text and table structure sent to the LLM.
+- **⚡ Exponential Backoff & 503 Cloud Surge Resilience**: Built-in 3-attempt exponential retry logic handles Google AI Studio 503 (Unavailable / Overloaded) and 429 (Rate Limit) spikes seamlessly without crashing.
+- **📅 Statement Closing Date Priority**: Intelligently parses statement closing dates over cycle start dates (e.g., `14 Dec 2023 - 13 Jan 2024` → `Jan 2024`).
 - **⚙️ Configurable AI Gateway (`config.json`)**: Centralized AI provider configuration to switch models across Gemini 3.5 Flash, Groq (Llama 3.2 Vision / Llama 3.3 70B), and local Ollama without touching code.
 - **🏦 Realistic Bank Identity & Logos**: SVG logos for SBI Card, Chase, AMEX, and custom card issuers.
 - **📁 Multi-Card Statement Vault**: Upload, store, toggle, or permanently manage multiple PDF/image statements in client-side persistent vault storage.
@@ -20,8 +25,10 @@ CardPulse AI is a full-stack financial telemetry dashboard designed to extract, 
 ## 🛠️ Tech Stack
 
 - **Frontend**: React 19, Tailwind CSS v4, Lucide Icons, Recharts, Motion (Framer Motion).
-- **Backend**: Node.js, Express, `esbuild`, `tsx`.
-- **AI Engine**: `@google/genai` (Gemini 3.5 Flash free-tier model) + OpenAI Gateway fallback for Groq & Ollama.
+- **Backend**: Node.js v22, Express, `esbuild`, `tsx`.
+- **Local Document Engine**: Python 3.11 + PyMuPDF (`fitz`) sidecar script (`scripts/parse_statement.py`).
+- **AI Engine**: `@google/genai` (Gemini 3.5 Flash free-tier model) + OpenAI Gateway fallback for Groq & Ollama with auto-retry resilience.
+- **Test Suite**: Vitest (22 unit & PII evaluation tests).
 
 ---
 
@@ -104,6 +111,12 @@ All model names, providers, and rate limits are defined in `/config.json`. You c
    npm run dev
    ```
    Open `http://localhost:3000` in your browser.
+
+5. **Run Evaluation & Test Suite**:
+   ```bash
+   npm run test          # Run all 22 Vitest evaluation & PII tests
+   npm run test:smoke    # Run fast smoke tests
+   ```
 
 ---
 

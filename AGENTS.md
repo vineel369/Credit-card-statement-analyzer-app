@@ -9,12 +9,19 @@ This document provides context, architectural directives, and coding conventions
 CardPulse AI is a full-stack Node.js + Express + React SPA application bundled via Vite and `esbuild`.
 
 ```
-├── server.ts               # Express server entry point (handles /api/extract, /api/chat, /api/health)
+├── server.ts               # Express server entry point (handles /api/extract, /api/chat, /api/health, Gemini 503 retries)
 ├── config.json             # Centralized AI model names, providers & rate limit config
+├── scripts/
+│   └── parse_statement.py  # Local PyMuPDF (fitz) text & tabular document parsing & PII redaction sidecar
+├── tests/
+│   ├── smoke.test.ts       # React component & asset smoke test suite
+│   └── pii.test.ts         # PII redaction, date logic & PyMuPDF evaluation test suite
 ├── src/
 │   ├── main.tsx            # React entry point
-│   ├── App.tsx             # Primary dashboard orchestrator (Vault, Header, Multi-Card selection)
+│   ├── App.tsx             # Primary dashboard orchestrator (Vault, Header, Privacy Inspector, Multi-Card selection)
 │   ├── types.ts            # Global TypeScript interfaces (AnalyticalDashboardData, VaultDocument, etc.)
+│   ├── utils/
+│   │   └── pii.ts          # PII Regex Redactor (sanitizePII) & Statement Date parser (extractMonthYear)
 │   ├── data/
 │   │   └── samples.ts      # Initial statement samples (SBI Card, Nexus Quantum)
 │   └── components/
@@ -36,28 +43,36 @@ CardPulse AI is a full-stack Node.js + Express + React SPA application bundled v
    - In production mode, static files are served from `/dist` and handled via `express.static`.
    - Build step (`npm run build`) uses `vite build` for client assets and `esbuild` to compile `server.ts` to `dist/server.cjs`.
 
-2. **Multi-Provider LLM Gateway (`config.json`)**:
+2. **Local PyMuPDF PDF Parsing & 100% PII Guardrails**:
+   - PDF statements are parsed locally on the machine via `scripts/parse_statement.py` using PyMuPDF (`fitz`) and `page.find_tables()`.
+   - Zero raw PDF bytes or images leave the local machine.
+   - `sanitizePII()` redacts 13-16 digit card numbers (`XXXX-XXXX-XXXX-XX29`), GSTIN, PAN, emails, phone numbers, addresses, and full cardholder names (`[NAME REDACTED]`).
+   - Outbound sanitized payloads can be inspected live in the browser via the `🛡️ PII Guardrails Active 👁️` header button.
+
+3. **Multi-Provider LLM Gateway (`config.json`) & 503 Retry Resilience**:
    - Model names and provider metadata are decoupled into `config.json`.
    - Provider resolution order in `server.ts`:
      1. **Gemini** (`GEMINI_API_KEY`) → `gemini-3.5-flash`
      2. **Groq** (`GROQ_API_KEY`) → `llama-3.2-11b-vision-preview` (OCR) & `llama-3.3-70b-versatile` (Chat)
      3. **Ollama** (`OLLAMA_BASE_URL`) → `llama3.2-vision` (OCR) & `llama3.2` (Chat)
      4. **Demo Mode** → Fallback static sample statement
-   - Keys are strictly server-side and must never be prefixed with `VITE_` or sent to the browser.
+   - `generateGeminiWithRetry()` wraps LLM API calls with 3-attempt exponential backoff for Google AI Studio 503 (Overloaded) and 429 (Rate Limit) spikes.
 
-3. **Multi-Currency & Bank Identity Logic**:
+4. **Multi-Currency & Bank Identity Logic**:
    - Bank logos are rendered via standard SVG components in `BankLogo` (`sbi`, `chase`, `amex`, `nexus`, `solar`, `specter`).
    - Currency conversions (USD to INR or vice versa) are aggregated centrally in `getCombinedPortfolioData()` in `App.tsx` using live exchange rates.
 
-4. **Persistence Strategy**:
+5. **Persistence Strategy**:
    - Statement vault metadata and parsed documents are stored in browser `localStorage` under `cardpulse_vault_v3`.
-   - Users can add, select, deselect, or permanently delete statements at any time.
+   - Empty vault states persist cleanly across browser refreshes with a single-click "Restore Sample Statements" option.
 
 ---
 
 ## 🚀 Common Command Reference
 
 - **Run Dev Server**: `npm run dev` (starts Express + Vite on port 3000)
+- **Run Full Test Suite**: `npm run test` (runs all 22 Vitest evaluation tests)
+- **Run Smoke Tests**: `npm run test:smoke`
 - **Type Check**: `npm run lint` (`tsc --noEmit`)
 - **Build Production Bundle**: `npm run build`
 - **Run Production Server**: `npm run start`
