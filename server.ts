@@ -93,28 +93,49 @@ async function extractPdfWithPyMuPDF(fileBase64: string): Promise<{ text: string
 }
 
 /**
- * Auto-retry wrapper for Gemini API calls to handle temporary 503 (Overloaded) and 429 (Rate Limit) errors.
+ * Auto-retry and model fallback wrapper for Gemini API calls.
+ * Handles temporary 503 (Overloaded) and 429 (Rate Limit) errors by retrying with backoff
+ * and automatically cascading to fallback models (gemini-3.5-flash -> gemini-2.5-flash -> gemini-2.0-flash -> gemini-1.5-flash).
  */
-async function generateGeminiWithRetry(ai: any, params: any, maxRetries = 3) {
-  let attempt = 0;
-  while (attempt < maxRetries) {
-    try {
-      attempt++;
-      return await ai.models.generateContent(params);
-    } catch (err: any) {
-      const errMsg = err.message || '';
-      const is503 = errMsg.includes('503') || err.status === 503 || errMsg.includes('UNAVAILABLE') || errMsg.includes('overloaded');
-      const is429 = errMsg.includes('429') || err.status === 429 || errMsg.includes('RESOURCE_EXHAUSTED');
-      
-      if ((is503 || is429) && attempt < maxRetries) {
-        const backoffMs = attempt * 1500;
-        console.warn(`⚠️ Gemini API returned ${is503 ? '503 (Service Overloaded / Unavailable)' : '429 (Rate Limit)'}. Retrying in ${backoffMs}ms (Attempt ${attempt}/${maxRetries})...`);
-        await new Promise(resolve => setTimeout(resolve, backoffMs));
-      } else {
-        throw err;
+async function generateGeminiWithFallback(ai: any, params: any, customModels?: string[]) {
+  const configuredModels = aiConfig.providers.gemini?.fallbackModels || ['gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const modelsToTry = customModels || configuredModels;
+  let lastError: any = null;
+
+  for (const modelName of modelsToTry) {
+    let attempt = 0;
+    const maxAttempts = 2;
+
+    while (attempt < maxAttempts) {
+      try {
+        attempt++;
+        console.log(`Sending statement request to Gemini (${modelName})...`);
+        const response = await ai.models.generateContent({
+          ...params,
+          model: modelName
+        });
+        return response;
+      } catch (err: any) {
+        lastError = err;
+        const errMsg = err.message || '';
+        const is503 = errMsg.includes('503') || err.status === 503 || errMsg.includes('UNAVAILABLE') || errMsg.includes('overloaded');
+        const is429 = errMsg.includes('429') || err.status === 429 || errMsg.includes('RESOURCE_EXHAUSTED');
+
+        if ((is503 || is429) && attempt < maxAttempts) {
+          const backoffMs = attempt * 1000;
+          console.warn(`⚠️ Model '${modelName}' returned ${is503 ? '503 (Overloaded)' : '429 (Rate Limit)'}. Retrying in ${backoffMs}ms...`);
+          await new Promise(resolve => setTimeout(resolve, backoffMs));
+        } else if (is503 || is429) {
+          console.warn(`⚠️ Gemini model '${modelName}' capacity exhausted. Cascading to fallback model...`);
+          break; // Exit retry loop for this model and proceed to next fallback model
+        } else {
+          throw err;
+        }
       }
     }
   }
+
+  throw lastError || new Error("All Gemini fallback models were exhausted due to high cloud demand.");
 }
 
 // Helper function for OpenAI-compatible LLM Gateway (Groq, Ollama, etc.)
@@ -453,8 +474,7 @@ app.post('/api/extract', async (req, res) => {
       required: ["summary", "transactions", "anomalies", "subscriptions", "optimization"]
     };
 
-    const response = await generateGeminiWithRetry(ai, {
-      model: aiConfig.providers.gemini?.extractionModel || "gemini-3.5-flash",
+    const response = await generateGeminiWithFallback(ai, {
       contents: contents,
       config: {
         responseMimeType: "application/json",
@@ -665,8 +685,7 @@ app.post('/api/chat', async (req, res) => {
       parts: [{ text: cleanMessage }]
     });
 
-    const response = await generateGeminiWithRetry(ai, {
-      model: aiConfig.providers.gemini?.chatModel || "gemini-3.5-flash",
+    const response = await generateGeminiWithFallback(ai, {
       contents: formattedContents,
       config: {
         systemInstruction,
