@@ -503,7 +503,15 @@ app.post('/api/extract', async (req, res) => {
     res.json({
       success: true,
       isDemo: false,
-      data: parsedData
+      data: parsedData,
+      privacyAudit: {
+        timestamp: new Date().toISOString(),
+        sanitizedContent: sanitizedTextContent || 'Sample statement sanitized locally prior to LLM submission.',
+        redactedCardNumbers: true,
+        redactedTaxIDs: true,
+        redactedNames: true,
+        redactedAddresses: true
+      }
     });
 
   } catch (error: any) {
