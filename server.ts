@@ -51,6 +51,39 @@ function getGeminiClient(): GoogleGenAI {
   return aiClient;
 }
 
+/**
+ * PII Privacy Guardrail: Sanitizes sensitive personal information (card numbers, tax IDs, addresses, emails, phone numbers)
+ * before sending raw text or chat context to cloud LLM endpoints.
+ */
+function sanitizePII(text: string): string {
+  if (!text) return text;
+  let clean = text;
+
+  // 1. Redact Full Credit Card Numbers (13-16 digits with optional spaces/dashes) -> keep last 4 digits
+  clean = clean.replace(/\b(?:\d[ -]*?){13,16}\b/g, (match) => {
+    const digits = match.replace(/\D/g, '');
+    return `XXXX-XXXX-XXXX-${digits.slice(-4)}`;
+  });
+
+  // 2. Redact Indian GSTIN numbers (e.g. 06AAECS5981K1ZV)
+  clean = clean.replace(/\b\d{2}[A-Z]{5}\d{4}[A-Z]{1}[A-Z0-9]{3}\b/gi, '[GSTIN REDACTED]');
+
+  // 3. Redact PAN numbers (e.g. ABCDE1234F)
+  clean = clean.replace(/\b[A-Z]{5}\d{4}[A-Z]{1}\b/gi, '[PAN REDACTED]');
+
+  // 4. Redact Email Addresses
+  clean = clean.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[EMAIL REDACTED]');
+
+  // 5. Redact Phone Numbers
+  clean = clean.replace(/\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g, '[PHONE REDACTED]');
+
+  // 6. Redact Place of Supply / STMT No. / Address headers
+  clean = clean.replace(/PLACE OF SUPPLY\s*:[^\n]+/gi, 'PLACE OF SUPPLY : [REDACTED]');
+  clean = clean.replace(/STMT No\.\s*:[^\n]+/gi, 'STMT No. : [REDACTED]');
+
+  return clean;
+}
+
 // Helper function for OpenAI-compatible LLM Gateway (Groq, Ollama, etc.)
 async function extractWithOpenAIGateway({
   endpoint,
@@ -81,7 +114,7 @@ async function extractWithOpenAIGateway({
   } else if (rawText) {
     contentParts.push({
       type: 'text',
-      text: `Statement raw text:\n${rawText}`
+      text: `Statement raw text:\n${sanitizePII(rawText)}`
     });
   }
 
@@ -98,7 +131,7 @@ Respond strictly with valid JSON conforming to this schema without markdown code
   "summary": {
     "cardName": "Card Name",
     "cardHolder": "Cardholder Name",
-    "statementPeriod": "Oct 01, 2026 - Oct 31, 2026",
+    "statementPeriod": "25 Jul 2024",
     "creditLimit": 10000,
     "totalSpent": 1500,
     "payments": 200,
@@ -226,6 +259,13 @@ app.post('/api/extract', async (req, res) => {
       1. ANOMALIES: Spot unusual transactions.
       2. SUBSCRIPTION LEAKS: Identify subscription-like charges.
       3. CARD OPTIMIZATION: Synthesize 2-3 specific card-use recommendations.
+
+      CRITICAL DATE ACCURACY INSTRUCTION:
+      Extract the EXACT Statement Date, Statement Period, and Payment Due Date as printed on the document (e.g., "13 Jan 2024" or "25 Jul 2024 (Due: 14 Aug 2024)"). Do NOT substitute years like 2026 if the statement is from 2024 or 2025. Extract transaction dates using the true year from the document.
+
+      PRIVACY & PII GUARDRAILS:
+      1. Do NOT extract or output full 16-digit credit card numbers, full street addresses, phone numbers, email addresses, or tax IDs (GSTIN/PAN).
+      2. For "cardHolder", output an anonymized or clean cardholder name (e.g., "S. VINEEL KUMAR" or "VINEEL KUMAR") without full street address or account details.
     `;
 
     // 2A. Groq API Route
@@ -276,7 +316,7 @@ app.post('/api/extract', async (req, res) => {
       promptText += `\nExtract the data from this uploaded file of mimeType: ${mimeType}. Read all transaction columns, dates, descriptions, and amounts.`;
     } else if (rawText) {
       // Raw copy-paste text
-      promptText += `\nExtract the data from this raw statement text:\n${rawText}`;
+      promptText += `\nExtract the data from this raw statement text:\n${sanitizePII(rawText)}`;
     } else {
       return res.status(400).json({ success: false, error: "No statement content provided. Provide fileBase64 or rawText." });
     }
@@ -295,7 +335,7 @@ app.post('/api/extract', async (req, res) => {
           properties: {
             cardName: { type: Type.STRING, description: "Card name, e.g. Chase Sapphire, Amex Gold, Cyber Platinum" },
             cardHolder: { type: Type.STRING, description: "Name of the cardholder" },
-            statementPeriod: { type: Type.STRING, description: "E.g. Oct 01, 2026 - Oct 31, 2026" },
+            statementPeriod: { type: Type.STRING, description: "Exact statement date or period from document, e.g. 25 Jul 2024 or 13 Jan 2024" },
             creditLimit: { type: Type.NUMBER, description: "Credit limit in dollars" },
             totalSpent: { type: Type.NUMBER, description: "Total charges/debits in this period" },
             payments: { type: Type.NUMBER, description: "Total payments/credits made" },
@@ -463,12 +503,12 @@ app.post('/api/extract', async (req, res) => {
 
 // API endpoint: Converse with the AI Predictive Core about statement data
 app.post('/api/chat', async (req, res) => {
-  try {
-    const { history, message, dashboardData } = req.body;
-
-    const hasGemini = !!process.env.GEMINI_API_KEY;
-    const hasGroq = !!process.env.GROQ_API_KEY;
-    const hasOllama = !!process.env.OLLAMA_BASE_URL;
+    // Sanitize user query and history to strip any accidentally included card numbers or PII
+    const cleanMessage = sanitizePII(message || '');
+    const cleanHistory = (history || []).map((h: any) => ({
+      ...h,
+      parts: (h.parts || []).map((p: any) => ({ ...p, text: sanitizePII(p.text || '') }))
+    }));
 
     // Prepare system instruction
     const systemInstruction = `
@@ -476,7 +516,7 @@ app.post('/api/chat', async (req, res) => {
       Your tone is brilliant, modern, helpful, slightly sci-fi but deeply financial-savvy.
       Statement details:
       - Card: ${dashboardData?.summary?.cardName || 'Card Statement'}
-      - Cardholder: ${dashboardData?.summary?.cardHolder || 'Cardholder'}
+      - Cardholder: ${sanitizePII(dashboardData?.summary?.cardHolder || 'Cardholder')}
       - Total Spent: ${dashboardData?.summary?.currencySymbol || '$'}${dashboardData?.summary?.totalSpent || 0}
       - Categories Breakdown: ${JSON.stringify(dashboardData?.categories || [])}
       - Top Anomalies Detected: ${JSON.stringify(dashboardData?.anomalies || [])}
@@ -489,13 +529,13 @@ app.post('/api/chat', async (req, res) => {
     // 1. Groq Chat Route
     if (!hasGemini && hasGroq) {
       const messages = [{ role: 'system', content: systemInstruction }];
-      (history || []).forEach((h: any) => {
+      cleanHistory.forEach((h: any) => {
         messages.push({
           role: h.role === 'user' ? 'user' : 'assistant',
           content: h.parts?.[0]?.text || ''
         });
       });
-      messages.push({ role: 'user', content: message });
+      messages.push({ role: 'user', content: cleanMessage });
 
       const gRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
@@ -518,13 +558,13 @@ app.post('/api/chat', async (req, res) => {
     if (!hasGemini && hasOllama) {
       const baseUrl = process.env.OLLAMA_BASE_URL?.replace(/\/$/, '');
       const messages = [{ role: 'system', content: systemInstruction }];
-      (history || []).forEach((h: any) => {
+      cleanHistory.forEach((h: any) => {
         messages.push({
           role: h.role === 'user' ? 'user' : 'assistant',
           content: h.parts?.[0]?.text || ''
         });
       });
-      messages.push({ role: 'user', content: message });
+      messages.push({ role: 'user', content: cleanMessage });
 
       const oRes = await fetch(`${baseUrl}/v1/chat/completions`, {
         method: 'POST',
@@ -552,7 +592,7 @@ app.post('/api/chat', async (req, res) => {
     const ai = getGeminiClient();
 
     // Map history to match Chat interface structure
-    const formattedContents = history.map((item: any) => ({
+    const formattedContents = cleanHistory.map((item: any) => ({
       role: item.role,
       parts: [{ text: item.parts[0].text }]
     }));
@@ -560,11 +600,11 @@ app.post('/api/chat', async (req, res) => {
     // Add new user message
     formattedContents.push({
       role: 'user',
-      parts: [{ text: message }]
+      parts: [{ text: cleanMessage }]
     });
 
     const response = await ai.models.generateContent({
-      model: aiConfig.providers.gemini?.chatModel || "gemini-2.5-flash",
+      model: aiConfig.providers.gemini?.chatModel || "gemini-3.5-flash",
       contents: formattedContents,
       config: {
         systemInstruction,

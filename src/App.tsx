@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  UploadCloud, Sparkles, Terminal, AlertCircle, RefreshCcw, Sun, Moon, FileText, Trash2, HardDrive, X, Check, CheckSquare, Square, Layers, CreditCard, Plus, Eye, Database, FolderCheck, ArrowRightLeft
+  UploadCloud, Sparkles, Terminal, AlertCircle, RefreshCcw, Sun, Moon, FileText, Trash2, HardDrive, X, Check, CheckSquare, Square, Layers, CreditCard, Plus, Eye, Database, FolderCheck, ArrowRightLeft, ShieldCheck
 } from 'lucide-react';
 
 import { AnalyticalDashboardData, Transaction, CategoryBreakdown, VaultDocument } from './types';
@@ -256,10 +256,30 @@ const inferBankInfo = (cardName: string) => {
 
 const extractMonthYear = (period: string) => {
   if (!period) return 'Current Cycle';
-  const monthMatch = period.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s,-]*(\d{4})?/i);
-  if (monthMatch) {
-    return `${monthMatch[1]} ${monthMatch[2] || '2026'}`;
+  
+  // If "Due:" or "Payment Due" is present, ignore the due date part for statement month calculation
+  const statementPart = period.split(/due:/i)[0] || period;
+  
+  // Find all month occurrences in the statement period part
+  const matches = Array.from(statementPart.matchAll(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s,-]*(\d{4})?/gi));
+  const yearMatch = Array.from(statementPart.matchAll(/\b(20\d{2})\b/g));
+
+  if (matches.length > 0) {
+    // Pick the LAST month in the statement period (closing statement date instead of cycle start date)
+    const lastMonthMatch = matches[matches.length - 1];
+    const monthStr = lastMonthMatch[1].charAt(0).toUpperCase() + lastMonthMatch[1].slice(1).toLowerCase();
+    
+    let yearStr = lastMonthMatch[2];
+    if (!yearStr && yearMatch.length > 0) {
+      yearStr = yearMatch[yearMatch.length - 1][1];
+    }
+    if (!yearStr) {
+      yearStr = new Date().getFullYear().toString();
+    }
+    
+    return `${monthStr} ${yearStr}`;
   }
+  
   return period.length > 18 ? period.substring(0, 18) + '...' : period;
 };
 
@@ -272,7 +292,7 @@ const INITIAL_VAULT: VaultDocument[] = [
     bankLogoType: 'sbi',
     cardHolder: CARD_SAMPLES.sbi.summary.cardHolder,
     statementPeriod: CARD_SAMPLES.sbi.summary.statementPeriod,
-    monthYear: 'Oct 2026',
+    monthYear: extractMonthYear(CARD_SAMPLES.sbi.summary.statementPeriod),
     totalSpent: CARD_SAMPLES.sbi.summary.totalSpent,
     currencySymbol: '₹',
     selected: true,
@@ -285,7 +305,7 @@ const INITIAL_VAULT: VaultDocument[] = [
     bankLogoType: 'nexus',
     cardHolder: CARD_SAMPLES.nexus.summary.cardHolder,
     statementPeriod: CARD_SAMPLES.nexus.summary.statementPeriod,
-    monthYear: 'Oct 2026',
+    monthYear: extractMonthYear(CARD_SAMPLES.nexus.summary.statementPeriod),
     totalSpent: CARD_SAMPLES.nexus.summary.totalSpent,
     currencySymbol: '$',
     selected: false,
@@ -566,8 +586,11 @@ export default function App() {
                 <Sparkles className="w-5 h-5 text-cyan-100 animate-pulse" />
               </div>
               <div>
-                <h1 className="text-lg font-black tracking-tight text-slate-800 dark:text-white flex items-center gap-2">
+                <h1 className="text-lg font-black tracking-tight text-slate-800 dark:text-white flex items-center gap-2 flex-wrap">
                   CARDPULSE <span className="text-[10px] bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 px-1.5 py-0.5 rounded font-mono border border-cyan-500/20">AI</span>
+                  <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-mono border border-emerald-500/20 flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-emerald-500" /> PII Guardrails Active
+                  </span>
                 </h1>
                 <p className="text-[9px] text-slate-500 dark:text-slate-400 font-mono tracking-widest uppercase font-bold">FINANCIAL TELEMETRY RADAR</p>
               </div>
@@ -809,7 +832,7 @@ export default function App() {
                       </h3>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 bg-slate-200/60 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-300/40 dark:border-white/5">
-                          📅 {doc.monthYear}
+                          📅 {extractMonthYear(doc.statementPeriod || doc.data?.summary?.statementPeriod || doc.monthYear)}
                         </span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate max-w-[110px]">
                           {doc.cardHolder}
@@ -890,7 +913,7 @@ export default function App() {
                   <Sparkles className="w-4 h-4 text-cyan-500 animate-pulse shrink-0" />
                   <span className="font-bold text-slate-800 dark:text-slate-100">
                     {selectedDocs.length === 1 
-                      ? `Active Statement: ${selectedDocs[0].cardName} (${selectedDocs[0].monthYear})`
+                      ? `Active Statement: ${selectedDocs[0].cardName} (${extractMonthYear(selectedDocs[0].statementPeriod || selectedDocs[0].data?.summary?.statementPeriod || selectedDocs[0].monthYear)})`
                       : `Combined Portfolio: ${selectedDocs.length} Statements Aggregated (${selectedDocs.map(d => d.bankName).join(', ')})`}
                   </span>
                 </div>
