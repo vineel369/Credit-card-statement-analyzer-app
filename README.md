@@ -84,19 +84,21 @@ All model names, providers, and rate limits are defined in `/config.json`. You c
 
 - **Node.js**: v20 or later
 - **npm**: v10 or later
+- **Python**: 3.9+ (with `pymupdf` installed for local PDF parsing & PII redaction)
 - **Google Gemini API Key**: Obtain a free API key from [Google AI Studio](https://aistudio.google.com)
 
 ### Installation & Run
 
 1. **Clone the Repository**:
    ```bash
-   git clone https://github.com/your-username/cardpulse-ai.git
-   cd cardpulse-ai
+   git clone https://github.com/vineel369/Credit-card-statement-analyzer-app.git
+   cd Credit-card-statement-analyzer-app
    ```
 
-2. **Install Dependencies**:
+2. **Install Node & Python Dependencies**:
    ```bash
    npm install
+   pip install pymupdf
    ```
 
 3. **Configure Environment Variables**:
