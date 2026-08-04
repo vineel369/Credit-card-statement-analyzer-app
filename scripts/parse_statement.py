@@ -1,6 +1,8 @@
 import sys
 import json
 import re
+import warnings
+warnings.filterwarnings("ignore")
 import fitz  # PyMuPDF
 
 def redact_card_match(m):

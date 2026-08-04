@@ -52,21 +52,26 @@ function getGeminiClient(): GoogleGenAI {
   return aiClient;
 }
 
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+import { GoogleGenAI, Type } from '@google/genai';
 import { sanitizePII } from './src/utils/pii.js';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * Extracts PDF text and tables locally using PyMuPDF (fitz) and applies PII sanitization.
- * Prevents raw PDF bytes from leaving local machine.
+ * Non-blocking async execution prevents thread hanging.
  */
-function extractPdfWithPyMuPDF(fileBase64: string): { text: string; tables: any[] } | null {
+async function extractPdfWithPyMuPDF(fileBase64: string): Promise<{ text: string; tables: any[] } | null> {
   const tempPdfPath = path.join(process.cwd(), `temp_${Date.now()}.pdf`);
   const scriptPath = path.join(process.cwd(), 'scripts', 'parse_statement.py');
   
   try {
     const buffer = Buffer.from(fileBase64, 'base64');
-    fs.writeFileSync(tempPdfPath, buffer);
+    await fs.promises.writeFile(tempPdfPath, buffer);
 
-    const stdout = execSync(`python "${scriptPath}" "${tempPdfPath}"`, { encoding: 'utf-8', timeout: 15000 });
+    const { stdout } = await execFileAsync('python', [scriptPath, tempPdfPath], { encoding: 'utf-8', timeout: 8000 });
     const result = JSON.parse(stdout);
 
     if (result.error) {
@@ -74,7 +79,7 @@ function extractPdfWithPyMuPDF(fileBase64: string): { text: string; tables: any[
       return null;
     }
     
-    console.log('🛡️ [PRIVACY AUDIT PASSED] PDF parsed locally via PyMuPDF. All PII redacted before sending to Cloud LLM.');
+    console.log('🛡️ [PRIVACY AUDIT PASSED] PDF parsed locally via PyMuPDF. All PII redacted before Cloud LLM transmission.');
     return result;
 
   } catch (err: any) {
@@ -82,7 +87,32 @@ function extractPdfWithPyMuPDF(fileBase64: string): { text: string; tables: any[
     return null;
   } finally {
     if (fs.existsSync(tempPdfPath)) {
-      try { fs.unlinkSync(tempPdfPath); } catch (_) {}
+      try { await fs.promises.unlink(tempPdfPath); } catch (_) {}
+    }
+  }
+}
+
+/**
+ * Auto-retry wrapper for Gemini API calls to handle temporary 503 (Overloaded) and 429 (Rate Limit) errors.
+ */
+async function generateGeminiWithRetry(ai: any, params: any, maxRetries = 3) {
+  let attempt = 0;
+  while (attempt < maxRetries) {
+    try {
+      attempt++;
+      return await ai.models.generateContent(params);
+    } catch (err: any) {
+      const errMsg = err.message || '';
+      const is503 = errMsg.includes('503') || err.status === 503 || errMsg.includes('UNAVAILABLE') || errMsg.includes('overloaded');
+      const is429 = errMsg.includes('429') || err.status === 429 || errMsg.includes('RESOURCE_EXHAUSTED');
+      
+      if ((is503 || is429) && attempt < maxRetries) {
+        const backoffMs = attempt * 1500;
+        console.warn(`⚠️ Gemini API returned ${is503 ? '503 (Service Overloaded / Unavailable)' : '429 (Rate Limit)'}. Retrying in ${backoffMs}ms (Attempt ${attempt}/${maxRetries})...`);
+        await new Promise(resolve => setTimeout(resolve, backoffMs));
+      } else {
+        throw err;
+      }
     }
   }
 }
@@ -238,7 +268,7 @@ app.post('/api/extract', async (req, res) => {
     let sendFileBase64 = fileBase64;
 
     if (fileBase64 && (mimeType === 'application/pdf' || mimeType?.includes('pdf'))) {
-      const localResult = extractPdfWithPyMuPDF(fileBase64);
+      const localResult = await extractPdfWithPyMuPDF(fileBase64);
       if (localResult && localResult.text) {
         sanitizedTextContent = localResult.text + '\n\nExtracted PDF Tables:\n' + JSON.stringify(localResult.tables, null, 2);
         sendFileBase64 = undefined; // Prevent raw PDF bytes from leaving local machine!
@@ -423,8 +453,8 @@ app.post('/api/extract', async (req, res) => {
       required: ["summary", "transactions", "anomalies", "subscriptions", "optimization"]
     };
 
-    const response = await ai.models.generateContent({
-      model: aiConfig.providers.gemini?.extractionModel || "gemini-2.5-flash",
+    const response = await generateGeminiWithRetry(ai, {
+      model: aiConfig.providers.gemini?.extractionModel || "gemini-3.5-flash",
       contents: contents,
       config: {
         responseMimeType: "application/json",
@@ -625,7 +655,7 @@ app.post('/api/chat', async (req, res) => {
       parts: [{ text: cleanMessage }]
     });
 
-    const response = await ai.models.generateContent({
+    const response = await generateGeminiWithRetry(ai, {
       model: aiConfig.providers.gemini?.chatModel || "gemini-3.5-flash",
       contents: formattedContents,
       config: {
