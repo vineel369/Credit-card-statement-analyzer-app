@@ -19,6 +19,7 @@ CardPulse AI is a full-stack Node.js + Express + React SPA application bundled v
 ├── src/
 │   ├── main.tsx            # React entry point
 │   ├── App.tsx             # Primary dashboard orchestrator (Vault, Header, Privacy Inspector, Multi-Card selection)
+│   ├── index.css           # Tailwind CSS v4 design tokens, glassmorphism & dark obsidian theme
 │   ├── types.ts            # Global TypeScript interfaces (AnalyticalDashboardData, VaultDocument, etc.)
 │   ├── utils/
 │   │   └── pii.ts          # PII Regex Redactor (sanitizePII) & Statement Date parser (extractMonthYear)
@@ -29,6 +30,7 @@ CardPulse AI is a full-stack Node.js + Express + React SPA application bundled v
 │       ├── VisualCore.tsx       # Recharts category pie charts & forecast curves
 │       ├── TransactionGrid.tsx  # Interactive transaction table with filtering & currency tags
 │       └── PredictiveCore.tsx   # Anomaly alerts, subscription leak detector & Aura AI Assistant
+├── vite.config.ts          # Vite SPA & dev server configuration
 ├── Dockerfile              # Production multi-stage Docker build container
 ├── package.json            # Build scripts & npm dependencies
 └── .env.example            # Environment variables manifest
