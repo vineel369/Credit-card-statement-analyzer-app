@@ -3,7 +3,7 @@ import { AnalyticalDashboardData } from '../types';
 export const NEXUS_QUANTUM_DATA: AnalyticalDashboardData = {
   summary: {
     cardName: "Nexus Quantum Elite",
-    cardHolder: "VANCE STEPHENS",
+    cardHolder: "[NAME REDACTED]",
     statementPeriod: "Oct 01, 2026 - Oct 31, 2026",
     creditLimit: 25000,
     totalSpent: 4280.50,
@@ -130,7 +130,7 @@ export const NEXUS_QUANTUM_DATA: AnalyticalDashboardData = {
 export const APEX_SOLAR_DATA: AnalyticalDashboardData = {
   summary: {
     cardName: "Apex Solar Carbon Card",
-    cardHolder: "VANCE STEPHENS",
+    cardHolder: "[NAME REDACTED]",
     statementPeriod: "Sep 15, 2026 - Oct 14, 2026",
     creditLimit: 12000,
     totalSpent: 1894.20,
@@ -231,7 +231,7 @@ export const APEX_SOLAR_DATA: AnalyticalDashboardData = {
 export const SPECTER_CRYPTON_DATA: AnalyticalDashboardData = {
   summary: {
     cardName: "Specter Crypton Obsidian Black",
-    cardHolder: "VANCE STEPHENS",
+    cardHolder: "[NAME REDACTED]",
     statementPeriod: "Sep 20, 2026 - Oct 19, 2026",
     creditLimit: 100000,
     totalSpent: 12890.00,
@@ -302,9 +302,9 @@ export const SPECTER_CRYPTON_DATA: AnalyticalDashboardData = {
 
 export const SBI_CARD_STATEMENT_DATA: AnalyticalDashboardData = {
   summary: {
-    cardName: "SimplySAVE SBI Card",
-    cardHolder: "VINEEL",
-    statementPeriod: "25 Jul 2024 (Due: 14 Aug 2024)",
+    cardName: "SimplyCLICK SBI Card",
+    cardHolder: "[NAME REDACTED]",
+    statementPeriod: "14 Dec 2023 to 13 Jan 2024",
     creditLimit: 221000.00,
     totalSpent: 16125.00,
     payments: 2333.00,

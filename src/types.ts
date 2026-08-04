@@ -88,5 +88,13 @@ export interface VaultDocument {
   currencySymbol: string;
   selected: boolean;
   data: AnalyticalDashboardData;
+  privacyAudit?: {
+    timestamp: string;
+    sanitizedContent: string;
+    redactedCardNumbers: boolean;
+    redactedTaxIDs: boolean;
+    redactedNames: boolean;
+    redactedAddresses: boolean;
+  };
 }
 

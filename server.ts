@@ -469,6 +469,9 @@ app.post('/api/extract', async (req, res) => {
     }
 
     const parsedData = JSON.parse(resultText);
+    if (parsedData.summary) {
+      parsedData.summary.cardHolder = '[NAME REDACTED]';
+    }
 
     // Dynamic generation of category breakdown percentages
     const totalSpentVal = parsedData.summary.totalSpent || 1;
@@ -554,6 +557,10 @@ app.post('/api/extract', async (req, res) => {
 app.post('/api/chat', async (req, res) => {
   try {
     const { history, message, dashboardData } = req.body;
+
+    const hasGemini = !!process.env.GEMINI_API_KEY;
+    const hasGroq = !!process.env.GROQ_API_KEY;
+    const hasOllama = !!process.env.OLLAMA_BASE_URL;
 
     // Sanitize user query and history to strip any accidentally included card numbers or PII
     const cleanMessage = sanitizePII(message || '');
@@ -643,10 +650,13 @@ app.post('/api/chat', async (req, res) => {
     // 4. Gemini Chat Route
     const ai = getGeminiClient();
 
-    // Map history to match Chat interface structure
-    const formattedContents = cleanHistory.map((item: any) => ({
-      role: item.role,
-      parts: [{ text: item.parts[0].text }]
+    // Filter history so it starts with a 'user' role message required by Gemini API validation
+    const firstUserIdx = cleanHistory.findIndex((item: any) => item.role === 'user');
+    const validHistory = firstUserIdx >= 0 ? cleanHistory.slice(firstUserIdx) : [];
+
+    const formattedContents = validHistory.map((item: any) => ({
+      role: item.role === 'model' ? 'model' : 'user',
+      parts: [{ text: item.parts?.[0]?.text || '' }]
     }));
 
     // Add new user message

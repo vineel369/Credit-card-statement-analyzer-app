@@ -36,7 +36,9 @@ export default function SummaryStats({ summary }: SummaryStatsProps) {
         </div>
         <div>
           <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono block font-semibold">CARDHOLDER AUTHORITY</span>
-          <span className="text-xs font-bold tracking-wide text-slate-700 dark:text-slate-300 font-mono">{summary.cardHolder}</span>
+          <span className="text-xs font-bold tracking-wide text-slate-700 dark:text-slate-300 font-mono">
+            {summary.cardHolder && !summary.cardHolder.includes('REDACTED') ? '[NAME REDACTED]' : summary.cardHolder}
+          </span>
         </div>
       </motion.div>
 

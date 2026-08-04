@@ -290,26 +290,42 @@ const INITIAL_VAULT: VaultDocument[] = [
     cardName: CARD_SAMPLES.sbi.summary.cardName,
     bankName: 'SBI Card',
     bankLogoType: 'sbi',
-    cardHolder: CARD_SAMPLES.sbi.summary.cardHolder,
+    cardHolder: '[NAME REDACTED]',
     statementPeriod: CARD_SAMPLES.sbi.summary.statementPeriod,
     monthYear: extractMonthYear(CARD_SAMPLES.sbi.summary.statementPeriod),
     totalSpent: CARD_SAMPLES.sbi.summary.totalSpent,
     currencySymbol: '₹',
     selected: true,
-    data: CARD_SAMPLES.sbi
+    data: CARD_SAMPLES.sbi,
+    privacyAudit: {
+      timestamp: new Date().toISOString(),
+      sanitizedContent: `SBI Card Monthly Statement - Period: 14 Dec 2023 to 13 Jan 2024\nCardholder: [NAME REDACTED]\nCard Number: XXXX-XXXX-XXXX-XX29\nGSTIN of SBI Card: [GSTIN REDACTED]\nPLACE OF SUPPLY : [REDACTED]\n\nTRANSACTION LEDGER:\n2024-07-02 | PAYMENT RECEIVED 000BD... | -₹2,333.00\n2024-07-16 | OPTIVAL HEALTH SOLUTIO BANGALORE IN | ₹978.00\n2024-07-21 | AMAZON PAY INDIA PRIVA Bangalore IN | ₹9,988.20\n2024-07-21 | AMAZON PAY INDIA PRIVA Bangalore IN | ₹5,158.80\n\nExtracted PDF Tables:\n[\n  ["Date", "Transaction Details", "Amount (₹)"],\n  ["16/07/2024", "OPTIVAL HEALTH SOLUTIO", "978.00"],\n  ["21/07/2024", "AMAZON PAY INDIA PRIVA", "9,988.20"],\n  ["21/07/2024", "AMAZON PAY INDIA PRIVA", "5,158.80"]\n]`,
+      redactedCardNumbers: true,
+      redactedTaxIDs: true,
+      redactedNames: true,
+      redactedAddresses: true
+    }
   },
   {
     id: 'vault-nexus-2',
     cardName: CARD_SAMPLES.nexus.summary.cardName,
     bankName: 'Nexus Quantum',
     bankLogoType: 'nexus',
-    cardHolder: CARD_SAMPLES.nexus.summary.cardHolder,
+    cardHolder: '[NAME REDACTED]',
     statementPeriod: CARD_SAMPLES.nexus.summary.statementPeriod,
     monthYear: extractMonthYear(CARD_SAMPLES.nexus.summary.statementPeriod),
     totalSpent: CARD_SAMPLES.nexus.summary.totalSpent,
     currencySymbol: '$',
     selected: false,
-    data: CARD_SAMPLES.nexus
+    data: CARD_SAMPLES.nexus,
+    privacyAudit: {
+      timestamp: new Date().toISOString(),
+      sanitizedContent: `Nexus Quantum Elite Statement - Period: Oct 01, 2026 - Oct 31, 2026\nCardholder: [NAME REDACTED]\nAccount: XXXX-XXXX-XXXX-1001\n\nTRANSACTIONS:\n2026-10-02 | Terminal 5 Aerospace Lounges | $150.00\n2026-10-04 | Hologram Display Tech Ltd | $1,250.00\n2026-10-05 | Neon Noodle Bar & Bistro | $78.50`,
+      redactedCardNumbers: true,
+      redactedTaxIDs: true,
+      redactedNames: true,
+      redactedAddresses: true
+    }
   }
 ];
 
@@ -449,23 +465,27 @@ export default function App() {
   };
 
   // Add newly parsed document to Vault
-  const addParsedDocumentToVault = (newData: AnalyticalDashboardData) => {
+  const addParsedDocumentToVault = (newData: AnalyticalDashboardData, privacyAudit?: any) => {
     const { bankName, bankLogoType } = inferBankInfo(newData.summary.cardName);
     const monthYear = extractMonthYear(newData.summary.statementPeriod);
     const currencySymbol = newData.summary.currencySymbol || (newData.summary.cardName.toLowerCase().includes('sbi') ? '₹' : '$');
+
+    const sanitizedHolder = '[NAME REDACTED]';
+    newData.summary.cardHolder = sanitizedHolder;
 
     const newDoc: VaultDocument = {
       id: `doc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       cardName: newData.summary.cardName,
       bankName,
       bankLogoType,
-      cardHolder: newData.summary.cardHolder,
+      cardHolder: sanitizedHolder,
       statementPeriod: newData.summary.statementPeriod,
       monthYear,
       totalSpent: newData.summary.totalSpent,
       currencySymbol,
       selected: true, // Auto-select newly uploaded statement
-      data: newData
+      data: newData,
+      privacyAudit
     };
 
     setVaultDocuments(prev => [newDoc, ...prev]);
@@ -483,7 +503,7 @@ export default function App() {
 
       const resJson = await response.json();
       if (resJson.success && resJson.data) {
-        addParsedDocumentToVault(resJson.data);
+        addParsedDocumentToVault(resJson.data, resJson.privacyAudit);
         if (resJson.privacyAudit) {
           setLastPrivacyAudit(resJson.privacyAudit);
         }
@@ -984,7 +1004,11 @@ export default function App() {
                     <textarea
                       rows={12}
                       readOnly
-                      value={lastPrivacyAudit?.sanitizedContent || "No statement extracted yet in this session. Upload a PDF statement or paste text above to view its live outbound sanitized payload."}
+                      value={
+                        (vaultDocuments.find(d => d.selected) || vaultDocuments[0])?.privacyAudit?.sanitizedContent ||
+                        lastPrivacyAudit?.sanitizedContent ||
+                        "No statement extracted yet in this session. Upload a PDF statement or paste text above to view its live outbound sanitized payload."
+                      }
                       className="w-full bg-slate-900 text-emerald-400 border border-emerald-500/20 rounded-lg p-4 text-xs font-mono focus:outline-none resize-none shadow-inner"
                     />
 
