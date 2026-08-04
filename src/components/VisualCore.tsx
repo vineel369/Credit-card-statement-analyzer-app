@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import { 
   TrendingUp, Sparkles, Calendar, PieChart as PieIcon, Layers, Orbit, 
-  ArrowLeft, Play, Pause, RotateCcw
+  Play, Pause, RotateCcw
 } from 'lucide-react';
 
 interface VisualCoreProps {

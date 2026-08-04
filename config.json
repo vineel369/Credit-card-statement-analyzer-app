@@ -2,8 +2,8 @@
   "providers": {
     "gemini": {
       "name": "Google Gemini AI Studio",
-      "extractionModel": "gemini-2.5-flash",
-      "chatModel": "gemini-2.5-flash",
+      "extractionModel": "gemini-3.5-flash",
+      "chatModel": "gemini-3.5-flash",
       "freeTier": true,
       "limits": "15 RPM / 1,500 RPD (Google AI Studio Free Tier)"
     },

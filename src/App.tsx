@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  UploadCloud, Sparkles, ShieldCheck, Terminal, AlertCircle, RefreshCcw, Sun, Moon, FileText, Trash2, HardDrive, X, Check, CheckSquare, Square, Layers, CreditCard, Plus, Eye, Database, FolderCheck, Coins, ArrowRightLeft
+  UploadCloud, Sparkles, Terminal, AlertCircle, RefreshCcw, Sun, Moon, FileText, Trash2, HardDrive, X, Check, CheckSquare, Square, Layers, CreditCard, Plus, Eye, Database, FolderCheck, ArrowRightLeft
 } from 'lucide-react';
 
 import { AnalyticalDashboardData, Transaction, CategoryBreakdown, VaultDocument } from './types';
@@ -593,7 +593,7 @@ export default function App() {
                   onClick={() => setTheme('dusk')}
                   className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
                     theme === 'dusk'
-                      ? 'bg-slate-100 text-cyan-950 font-bold border border-slate-300/50 dark:bg-slate-850 dark:text-cyan-400 dark:border-cyan-500/20 shadow-sm'
+                      ? 'bg-slate-100 text-cyan-950 font-bold border border-slate-300/50 dark:bg-slate-800 dark:text-cyan-400 dark:border-cyan-500/20 shadow-sm'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                   }`}
                 >
@@ -700,7 +700,7 @@ export default function App() {
                       </label>
                       <button 
                         onClick={() => setIsRawTextOpen(true)}
-                        className="bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 px-4 py-2 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
+                        className="bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 px-4 py-2 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
                       >
                         <FileText className="w-3.5 h-3.5 text-cyan-500" /> Paste Raw Text
                       </button>

@@ -1,13 +1,13 @@
 # CardPulse AI 💳⚡
 > **Intelligent Credit Card Statement Analyzer & Multi-Card Financial Telemetry Radar**
 
-CardPulse AI is a full-stack financial telemetry dashboard designed to extract, analyze, and aggregate credit card statements from major banks (SBI Card, Chase, American Express, Capital One, and custom issuers). Built with React, Express, Vite, and an OpenAI-compatible LLM Gateway supporting Google Gemini 2.5 Flash, Groq, and local Ollama instances, CardPulse AI transforms PDF and image statements into real-time interactive insights.
+CardPulse AI is a full-stack financial telemetry dashboard designed to extract, analyze, and aggregate credit card statements from major banks (SBI Card, Chase, American Express, Capital One, and custom issuers). Built with React, Express, Vite, and an OpenAI-compatible LLM Gateway supporting Google Gemini 3.5 Flash, Groq, and local Ollama instances, CardPulse AI transforms PDF and image statements into real-time interactive insights.
 
 ---
 
 ## ✨ Key Features
 
-- **⚙️ Configurable AI Gateway (`config.json`)**: Centralized AI provider configuration to switch models across Gemini 2.5 Flash, Groq (Llama 3.2 Vision / Llama 3.3 70B), and local Ollama without touching code.
+- **⚙️ Configurable AI Gateway (`config.json`)**: Centralized AI provider configuration to switch models across Gemini 3.5 Flash, Groq (Llama 3.2 Vision / Llama 3.3 70B), and local Ollama without touching code.
 - **🏦 Realistic Bank Identity & Logos**: SVG logos for SBI Card, Chase, AMEX, and custom card issuers.
 - **📁 Multi-Card Statement Vault**: Upload, store, toggle, or permanently manage multiple PDF/image statements in client-side persistent vault storage.
 - **💱 Unified Multi-Currency Portfolio**: Automatically converts USD statements to INR using live exchange rates for combined portfolio analytics.
@@ -21,13 +21,13 @@ CardPulse AI is a full-stack financial telemetry dashboard designed to extract, 
 
 - **Frontend**: React 19, Tailwind CSS v4, Lucide Icons, Recharts, Motion (Framer Motion).
 - **Backend**: Node.js, Express, `esbuild`, `tsx`.
-- **AI Engine**: `@google/genai` (Gemini 2.5 Flash free-tier model) + OpenAI Gateway fallback for Groq & Ollama.
+- **AI Engine**: `@google/genai` (Gemini 3.5 Flash free-tier model) + OpenAI Gateway fallback for Groq & Ollama.
 
 ---
 
-## 🌐 Open-Source Alternatives to Gemini 2.5 Flash
+## 🌐 Open-Source Alternatives to Gemini 3.5 Flash
 
-If you prefer open-weights / open-source models (for local deployment via Ollama or fast cloud inference via Groq), here are the top alternatives comparable to **Gemini 2.5 Flash** for vision/multimodal OCR & structured JSON output:
+If you prefer open-weights / open-source models (for local deployment via Ollama or fast cloud inference via Groq), here are the top alternatives comparable to **Gemini 3.5 Flash** for vision/multimodal OCR & structured JSON output:
 
 | Model | Open Source / Weights | Provider / Gateway | Best Use Case |
 | :--- | :--- | :--- | :--- |
@@ -47,8 +47,8 @@ All model names, providers, and rate limits are defined in `/config.json`. You c
   "providers": {
     "gemini": {
       "name": "Google Gemini AI Studio",
-      "extractionModel": "gemini-2.5-flash",
-      "chatModel": "gemini-2.5-flash",
+      "extractionModel": "gemini-3.5-flash",
+      "chatModel": "gemini-3.5-flash",
       "freeTier": true,
       "limits": "15 RPM / 1,500 RPD (Google AI Studio Free Tier)"
     },

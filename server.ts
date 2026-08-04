@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -599,7 +600,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[CyberSpend AI Server] Running on http://localhost:${PORT} in ${process.env.NODE_ENV || 'development'} mode.`);
+    console.log(`[CardPulse AI Server] Running on http://localhost:${PORT} in ${process.env.NODE_ENV || 'development'} mode.`);
   });
 }
 

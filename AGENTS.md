@@ -39,7 +39,7 @@ CardPulse AI is a full-stack Node.js + Express + React SPA application bundled v
 2. **Multi-Provider LLM Gateway (`config.json`)**:
    - Model names and provider metadata are decoupled into `config.json`.
    - Provider resolution order in `server.ts`:
-     1. **Gemini** (`GEMINI_API_KEY`) → `gemini-2.5-flash`
+     1. **Gemini** (`GEMINI_API_KEY`) → `gemini-3.5-flash`
      2. **Groq** (`GROQ_API_KEY`) → `llama-3.2-11b-vision-preview` (OCR) & `llama-3.3-70b-versatile` (Chat)
      3. **Ollama** (`OLLAMA_BASE_URL`) → `llama3.2-vision` (OCR) & `llama3.2` (Chat)
      4. **Demo Mode** → Fallback static sample statement

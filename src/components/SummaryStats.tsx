@@ -8,7 +8,7 @@ interface SummaryStatsProps {
 }
 
 export default function SummaryStats({ summary }: SummaryStatsProps) {
-  const utilizationRate = Math.round((summary.totalSpent / summary.creditLimit) * 100);
+  const utilizationRate = summary.creditLimit > 0 ? Math.round((summary.totalSpent / summary.creditLimit) * 100) : 0;
   const currencySymbol = summary.currencySymbol || (summary.cardName.toLowerCase().includes('sbi') ? '₹' : '$');
   
   // Choose thematic highlights based on rewards type
