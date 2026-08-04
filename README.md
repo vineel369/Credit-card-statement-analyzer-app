@@ -56,7 +56,7 @@ All model names, providers, and rate limits are defined in `/config.json`. You c
       "name": "Google Gemini AI Studio",
       "extractionModel": "gemini-3.5-flash",
       "chatModel": "gemini-3.5-flash",
-      "fallbackModels": ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"],
+      "fallbackModels": ["gemini-3.5-flash", "gemini-2.5-flash"],
       "freeTier": true,
       "limits": "15 RPM / 1,500 RPD (Google AI Studio Free Tier)"
     },
