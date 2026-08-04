@@ -95,10 +95,10 @@ async function extractPdfWithPyMuPDF(fileBase64: string): Promise<{ text: string
 /**
  * Auto-retry and model fallback wrapper for Gemini API calls.
  * Handles temporary 503 (Overloaded) and 429 (Rate Limit) errors by retrying with backoff
- * and automatically cascading to fallback models (gemini-3.5-flash -> gemini-2.5-flash -> gemini-2.0-flash -> gemini-1.5-flash).
+ * and automatically cascading to fallback model (gemini-3.5-flash -> gemini-2.5-flash).
  */
 async function generateGeminiWithFallback(ai: any, params: any, customModels?: string[]) {
-  const configuredModels = aiConfig.providers.gemini?.fallbackModels || ['gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const configuredModels = aiConfig.providers.gemini?.fallbackModels || ['gemini-3.5-flash', 'gemini-2.5-flash'];
   const modelsToTry = customModels || configuredModels;
   let lastError: any = null;
 
