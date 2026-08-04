@@ -51,38 +51,7 @@ function getGeminiClient(): GoogleGenAI {
   return aiClient;
 }
 
-/**
- * PII Privacy Guardrail: Sanitizes sensitive personal information (card numbers, tax IDs, addresses, emails, phone numbers)
- * before sending raw text or chat context to cloud LLM endpoints.
- */
-function sanitizePII(text: string): string {
-  if (!text) return text;
-  let clean = text;
-
-  // 1. Redact Full Credit Card Numbers (13-16 digits with optional spaces/dashes) -> keep last 4 digits
-  clean = clean.replace(/\b(?:\d[ -]*?){13,16}\b/g, (match) => {
-    const digits = match.replace(/\D/g, '');
-    return `XXXX-XXXX-XXXX-${digits.slice(-4)}`;
-  });
-
-  // 2. Redact Indian GSTIN numbers (e.g. 06AAECS5981K1ZV)
-  clean = clean.replace(/\b\d{2}[A-Z]{5}\d{4}[A-Z]{1}[A-Z0-9]{3}\b/gi, '[GSTIN REDACTED]');
-
-  // 3. Redact PAN numbers (e.g. ABCDE1234F)
-  clean = clean.replace(/\b[A-Z]{5}\d{4}[A-Z]{1}\b/gi, '[PAN REDACTED]');
-
-  // 4. Redact Email Addresses
-  clean = clean.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[EMAIL REDACTED]');
-
-  // 5. Redact Phone Numbers
-  clean = clean.replace(/\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g, '[PHONE REDACTED]');
-
-  // 6. Redact Place of Supply / STMT No. / Address headers
-  clean = clean.replace(/PLACE OF SUPPLY\s*:[^\n]+/gi, 'PLACE OF SUPPLY : [REDACTED]');
-  clean = clean.replace(/STMT No\.\s*:[^\n]+/gi, 'STMT No. : [REDACTED]');
-
-  return clean;
-}
+import { sanitizePII } from './src/utils/pii.js';
 
 // Helper function for OpenAI-compatible LLM Gateway (Groq, Ollama, etc.)
 async function extractWithOpenAIGateway({
