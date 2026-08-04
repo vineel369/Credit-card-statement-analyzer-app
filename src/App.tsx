@@ -318,9 +318,9 @@ export default function App() {
   const [vaultDocuments, setVaultDocuments] = useState<VaultDocument[]>(() => {
     try {
       const saved = localStorage.getItem(VAULT_STORAGE_KEY);
-      if (saved) {
+      if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed;
         }
       }
@@ -780,6 +780,21 @@ export default function App() {
                 )}
               </div>
             </div>
+
+            {/* EMPTY VAULT PLACEHOLDER */}
+            {vaultDocuments.length === 0 && (
+              <div className="p-8 text-center glass-panel rounded-2xl border border-dashed border-slate-300 dark:border-white/10 my-4">
+                <FolderCheck className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-50" />
+                <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Your Vault is Empty</p>
+                <p className="text-xs text-slate-400 font-mono mb-4">Upload a statement above or restore sample data.</p>
+                <button
+                  onClick={() => setVaultDocuments(INITIAL_VAULT)}
+                  className="px-3.5 py-1.5 text-xs font-mono bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 rounded-lg hover:bg-cyan-500/20 transition-colors cursor-pointer"
+                >
+                  Restore Sample Statements
+                </button>
+              </div>
+            )}
 
             {/* DOCUMENT CARDS GRID */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
